@@ -87,6 +87,21 @@ impl Application {
                 continue;
             }
 
+            for path in entry.targets.iter() {
+                if path.is_dir() {
+                    continue;
+                }
+
+                let Some(parent) = path.parent() else {
+                    continue;
+                };
+
+                if parent.exists() {
+                    println!("creating target dir {}", path.display());
+                    std::fs::create_dir(path)?;
+                }
+            }
+
             let src_hash = self.status.get_source_hash(&entry.source);
             for path in entry.targets.iter().filter(|path| path.is_dir()) {
                 let dst_hash = self.status.get_target_hash(path);
