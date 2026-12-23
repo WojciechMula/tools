@@ -214,7 +214,7 @@ fn main() -> Result<()> {
 
 fn rsync(src: &Path, dst: &Path) -> Result<()> {
     // rsync -rlptv --hard-links --delete-after --info=progress2
-    Command::new("rsync")
+    let status = Command::new("rsync")
         .arg("-rlptv")
         .arg("--hard-links")
         .arg("--delete-after")
@@ -223,6 +223,10 @@ fn rsync(src: &Path, dst: &Path) -> Result<()> {
         .arg(format!("{}/", dst.display()))
         .status()
         .map_err(|err| format!("rsync invocation: {err}"))?;
+
+    if !status.success() {
+        return err!("rsync {} to {} failed: {status}", src.display(), dst.display());
+    }
 
     Ok(())
 }
