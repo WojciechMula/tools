@@ -172,7 +172,8 @@ impl Application {
                 continue;
             }
             for target in &entry.targets {
-                if target.is_dir() {
+                // a missing target is created by sync() if its parent exists
+                if target.is_dir() || target.parent().is_some_and(Path::is_dir) {
                     result.push(id);
                     break;
                 }
