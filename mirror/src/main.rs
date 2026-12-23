@@ -11,6 +11,10 @@ use std::process::Command;
 mod config;
 use config::Config;
 
+mod report;
+use report::State;
+use report::Table;
+
 mod status;
 use status::Status;
 
@@ -129,38 +133,22 @@ impl Application {
 
         self.fingerprint_all(&needs_check)?;
 
+        let mut table = Table::default();
         for entry in self.config.entries.iter() {
-            let Some(source) = self.status.get_source(&entry.source) else {
-                println!(
-                    "{} ({}): not synced yet",
-                    entry.name,
-                    entry.source.display()
-                );
-                for path in entry.targets.iter() {
-                    println!("* {}", path.display());
-                }
-                continue;
-            };
+            let source = self.status.get_source(&entry.source);
 
-            let mut header = false;
+            table.add_row(&entry.name);
             for path in entry.targets.iter() {
-                if let Some(target) = self.status.get_target(path) {
-                    if target.hash != source.hash {
-                        if !header {
-                            println!("{}:", entry.name);
-                            header = true;
-                        }
-                        println!("* {}: last synced {}", path.display(), target.last_synced);
-                    }
-                } else {
-                    if !header {
-                        println!("{}:", entry.name);
-                        header = true;
-                    }
-                    println!("* {}: not synced", path.display());
-                }
+                let state = match (source, self.status.get_target(path)) {
+                    (Some(source), Some(target)) if target.hash == source.hash => State::Synced,
+                    (Some(_), Some(target)) => State::Outdated(target.last_synced),
+                    _ => State::NotSynced,
+                };
+                table.add_target(path, state);
             }
         }
+
+        print!("{}", table.render());
 
         Ok(())
     }
