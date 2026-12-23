@@ -102,12 +102,18 @@ impl Application {
 
                 if parent.exists() {
                     println!("creating target dir {}", path.display());
-                    std::fs::create_dir(path)?;
+                    if !self.options.dry_run {
+                        std::fs::create_dir(path)?;
+                    }
                 }
             }
 
             let src_hash = self.status.get_source_hash(&entry.source);
-            for path in entry.targets.iter().filter(|path| path.is_dir()) {
+            // in a dry run missing target dirs are not created, but still listed
+            let available = |path: &&PathBuf| {
+                path.is_dir() || (self.options.dry_run && path.parent().is_some_and(Path::is_dir))
+            };
+            for path in entry.targets.iter().filter(available) {
                 let dst_hash = self.status.get_target_hash(path);
                 if dst_hash != src_hash {
                     println!("syncing {} to {}", entry.name, path.display());
