@@ -4,6 +4,7 @@ use clap::Parser;
 use serde::Deserialize;
 use sha2::Digest;
 use sha2::Sha512;
+use std::io::Write;
 use std::path::Path;
 use std::path::PathBuf;
 use std::process::Command;
@@ -160,13 +161,27 @@ impl Application {
     }
 
     fn fingerprint_all(&mut self, ids: &[usize]) -> Result<()> {
+        const MOVE_TO_COL1: &str = "\x1b[G";
+        const ERASE_TO_EOL: &str = "\x1b[K";
+        const CYAN: &str = "\x1b[36m";
+        const RESET: &str = "\x1b[0m";
+
         for id in ids.iter() {
             let entry = &self.config.entries[*id];
-            println!("fingerprinting {}", entry.name);
+
+            print!(
+                "{MOVE_TO_COL1}fingerprinting {CYAN}{}{RESET}{ERASE_TO_EOL}{MOVE_TO_COL1}",
+                entry.name
+            );
+            let _ = std::io::stdout().flush();
+
             let hash = fingerprint(&entry.source)?;
             self.status.update_source(&entry.source, hash);
             self.status.save()?;
         }
+
+        print!("{MOVE_TO_COL1}{ERASE_TO_EOL}");
+        let _ = std::io::stdout().flush();
 
         Ok(())
     }
@@ -231,7 +246,11 @@ fn rsync(src: &Path, dst: &Path) -> Result<()> {
         .map_err(|err| format!("rsync invocation: {err}"))?;
 
     if !status.success() {
-        return err!("rsync {} to {} failed: {status}", src.display(), dst.display());
+        return err!(
+            "rsync {} to {} failed: {status}",
+            src.display(),
+            dst.display()
+        );
     }
 
     Ok(())
