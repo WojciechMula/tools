@@ -1,0 +1,18 @@
+# Example config; copy to ~/.config/apprun.toml
+# "path" is an executable: a full path (~ is allowed) or a name found in $PATH.
+# "key" is an optional single-letter shortcut (case-insensitive).
+
+[[program]]
+name = "Terminal"
+key = "t"
+path = "/usr/bin/xterm"
+
+[[program]]
+name = "Firefox"
+key = "f"
+path = "firefox"
+
+[[program]]
+name = "Calculator"
+key = "c"
+path = "xcalc"

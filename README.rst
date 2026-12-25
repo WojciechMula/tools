@@ -88,3 +88,15 @@ then print its pid. I use it for attaching to a program when
 I can't control when/how it starts; for instance::
 
     gdb -p `waitfor my-program`
+
+
+apprun/apprun.py
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Minimal X11 launcher (Python 3.11+ and tkinter, no other dependencies).
+Programs are listed in ``~/.config/apprun.toml`` (or a file given as the
+argument), see ``apprun/apprun.toml``.
+
+Keys 1-9 and 0 run the first ten programs. An entry may also have an optional ``key``, a single letter that runs it. A
+letter assigned twice is reported and ignored. The window is centered and has no decorations. Click a program to run
+it, or select it with arrows and press Enter; Esc or a click outside quits.
