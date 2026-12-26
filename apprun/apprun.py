@@ -3,6 +3,7 @@
 
 import argparse
 import os
+import shlex
 import subprocess
 import sys
 import tkinter as tk
@@ -16,7 +17,7 @@ HOTKEYS = '1234567890'  # keys for the first ten programs
 
 
 def load_programs(path):
-    """Returns list of (name, path, key) tuples and list of warnings.
+    """Returns list of (name, argv, key) tuples and list of warnings.
 
     The key is a lowercase letter or None. Raises ValueError on bad content.
     """
@@ -42,9 +43,28 @@ def load_programs(path):
                 raise ValueError(f'entry #{i}: "key" must be a single letter')
             key = key.lower()
 
-        programs.append((entry['name'], os.path.expanduser(entry['path']), key))
+        try:
+            argv = split_command(entry['path'])
+        except ValueError as e:  # e.g. an unclosed quote
+            raise ValueError(f'entry #{i}: invalid "path": {e}')
+
+        programs.append((entry['name'], argv, key))
 
     return drop_conflicts(programs)
+
+
+def split_command(command):
+    """Splits "path" into the program and its arguments, as a shell would."""
+    # An existing file is taken as is, so its name may contain spaces.
+    whole = os.path.expanduser(command)
+    if os.path.isfile(whole):
+        return [whole]
+
+    argv = [os.path.expanduser(arg) for arg in shlex.split(command)]
+    if not argv:
+        raise ValueError('empty command')
+
+    return argv
 
 
 def drop_conflicts(programs):
@@ -57,15 +77,15 @@ def drop_conflicts(programs):
     conflicts = {key: used for key, used in names.items() if len(used) > 1}
     warnings = [f'Key "{key}" assigned to: {", ".join(used)}'
                 for key, used in conflicts.items()]
-    programs = [(name, path, None if key in conflicts else key)
-                for name, path, key in programs]
+    programs = [(name, argv, None if key in conflicts else key)
+                for name, argv, key in programs]
 
     return programs, warnings
 
 
-def launch(path):
+def launch(argv):
     # A new session keeps the program alive after the launcher exits.
-    subprocess.Popen([path],
+    subprocess.Popen(argv,
                      stdin=subprocess.DEVNULL,
                      stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL,
@@ -185,9 +205,9 @@ class Launcher:
         if not current:
             return
 
-        name, path, _ = self.programs[current[0]]
+        name, argv, _ = self.programs[current[0]]
         try:
-            launch(path)
+            launch(argv)
         except OSError as e:
             self.show_error(f'Cannot run {name}:\n{e.strerror}')
             self.center()

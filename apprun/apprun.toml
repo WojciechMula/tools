@@ -1,5 +1,6 @@
 # Example config; copy to ~/.config/apprun.toml
 # "path" is an executable: a full path (~ is allowed) or a name found in $PATH.
+# It may be followed by arguments, quoted as in a shell: "firefox -P default".
 # "key" is an optional single-letter shortcut (case-insensitive).
 
 [[program]]
